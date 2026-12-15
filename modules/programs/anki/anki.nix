@@ -1,28 +1,19 @@
 # modules/programs/anki/anki.nix
 ################################################################################
-# Anki flashcard app, built from source via the home-manager programs.anki
-# module. anki needs qt6.qtwebengine, whose darwin build is broken upstream and
-# only patched for 6.11.0 (see overlays/qtwebengine-darwin-fix). To keep those
-# version-specific patches valid regardless of the system nixpkgs, anki is built
-# from a frozen nixpkgs-anki input pinned at a qtwebengine 6.11.0 revision, with
-# the fix overlay applied. Re-point the input and re-pin once the upstream
-# darwin fix lands and a built qtwebengine is cached.
+# Anki flashcard app via the home-manager programs.anki module, with the
+# review-heatmap add-on and AnkiWeb sync.
 #
 # The darwin package ships only a CLI bin/anki, so it is wrapped in an Anki.app
 # bundle for home-manager to link into ~/Applications (Finder/Launchpad).
 ################################################################################
-{ inputs, ... }:
+{ ... }:
 {
-  flake-file.inputs.nixpkgs-anki.url = "github:NixOS/nixpkgs/a0374025a863d007d98e3297f6aa46cc3141c2f0";
-
   flake.aspects.programs.anki.homeManager =
     { pkgs, config, ... }:
     let
-      ankiPkgs = import inputs.nixpkgs-anki {
-        inherit (pkgs.stdenv.hostPlatform) system;
-        config.allowUnfree = true;
-        overlays = [ inputs.self.lib.qtwebengineDarwinFixOverlay ];
-      };
+      # Hydra caches anki and its qtwebengine for darwin on unstable but not on
+      # the stable channel, where they would build from source for hours.
+      ankiPkgs = pkgs.unstable;
 
       ankiVersion = ankiPkgs.anki.version;
 
@@ -118,10 +109,9 @@
 
           # symlinkJoin drops the wrapped package's nativeBuildInputs. The
           # module's ankiConfig helper scans `package.nativeBuildInputs` for the
-          # isPy3 interpreter and, finding none, falls back to the system
-          # `pkgs.anki` — whose qtwebengine is unpatched on darwin and fails to
-          # build. Re-expose the frozen package's nativeBuildInputs so the helper
-          # uses this package's python (and so the frozen 6.11.0) instead.
+          # isPy3 interpreter and, finding none, falls back to the stable
+          # `pkgs.anki`, which has no cached darwin build. Re-expose the wrapped
+          # package's nativeBuildInputs so the helper uses its python instead.
           inherit (anki) nativeBuildInputs;
         };
     in

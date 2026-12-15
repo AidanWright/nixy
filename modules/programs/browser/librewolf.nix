@@ -36,12 +36,6 @@
     {
       nixpkgs.overlays = [ inputs.nur.overlays.default ];
 
-      # librewolf 151.0.2-1 carries an upstream advisory.
-      permittedInsecurePackages = [
-        "librewolf-151.0.2-1"
-        "librewolf-unwrapped-151.0.2-1"
-      ];
-
       home-manager.users.${config.system.primaryUser} = {
         stylix.targets.librewolf = {
           profileNames = [ "default" ];
